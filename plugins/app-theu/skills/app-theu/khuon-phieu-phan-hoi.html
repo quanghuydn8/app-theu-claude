@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phiếu phản hồi</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; color: #1f2328; }
+  .diem { border: 1px solid #d0d7de; border-radius: 8px; padding: 12px; margin: 12px 0; }
+  .diem h3 { margin: 0 0 6px; font-size: 16px; }
+  .nut button { margin-right: 6px; padding: 4px 10px; border-radius: 6px; border: 1px solid #d0d7de; background: #fff; }
+  .nut button.chon[data-chon="duyet"] { background: #dafbe1; border-color: #2da44e; }
+  .nut button.chon[data-chon="khong"] { background: #ffebe9; border-color: #cf222e; }
+  textarea { width: 100%; margin-top: 6px; min-height: 48px; }
+  .cu { color: #57606a; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Phương án …</h1>
+<p>Giải thích chung cho sếp (chữ đời thường).</p>
+
+<!-- Mỗi điểm một khối; data-ma PHẢI trùng mã trong danh sách điểm khai lúc đăng (goi_dang_phieu). -->
+<div class="diem" data-ma="T1"><h3>T1 — Tên ngắn đời thường</h3><p>Nội dung điểm T1…</p></div>
+<div class="diem" data-ma="T2"><h3>T2 — …</h3><p>Nội dung điểm T2…</p></div>
+
+<script>
+(async () => {
+  const toi = await ban.toi()                 // vai người xem, bản mới nhất chưa, có chấm được không
+  const hien = {}                              // chấm hiện hành theo mã — handler đọc ở đây, không giữ bản cũ
+  const ve = (d) => {
+    hien[d.ma] = d
+    const khoi = document.querySelector(`.diem[data-ma="${d.ma}"]`)
+    if (!khoi) return
+    let o = khoi.querySelector('.nut')
+    if (!o) {
+      o = document.createElement('div'); o.className = 'nut'
+      o.innerHTML = '<button data-chon="duyet">Duyệt</button><button data-chon="khong">Không duyệt</button>' +
+                    '<textarea placeholder="Ghi chú (tự lưu khi ngừng gõ)"></textarea><div class="cu"></div>'
+      khoi.appendChild(o)
+      let hen
+      o.querySelectorAll('button').forEach(b => b.onclick = () => {
+        const bam = b.dataset.chon === hien[d.ma].cham ? null : b.dataset.chon   // bấm lại = bỏ chấm
+        // Khung không cho alert/confirm (sandbox) — báo lỗi ngay trong trang.
+        ban.cham(d.ma, bam, o.querySelector('textarea').value || null)
+          .catch(e => { o.querySelector('.cu').textContent = '⚠️ ' + e.message })
+      })
+      o.querySelector('textarea').oninput = (e) => {
+        clearTimeout(hen)
+        hen = setTimeout(() => ban.cham(d.ma, hien[d.ma].cham, e.target.value || null).catch(() => {}), 800)
+      }
+    }
+    o.querySelectorAll('button').forEach(b => {
+      b.classList.toggle('chon', b.dataset.chon === d.cham)
+      b.disabled = !toi.cham_duoc
+    })
+    const t = o.querySelector('textarea')
+    if (document.activeElement !== t) t.value = d.ghi_chu || ''
+    t.disabled = !toi.cham_duoc
+    o.querySelector('.cu').textContent = d.cham_lai && d.cham_cu
+      ? `Viết lại – chấm lại · lần trước (v${d.cham_cu.so_ban}): ${d.cham_cu.chon === 'duyet' ? 'Duyệt' : 'Không duyệt'}` +
+        (d.cham_cu.ghi_chu ? ` — “${d.cham_cu.ghi_chu}”` : '')
+      : ''
+  }
+  for (const d of await ban.diem()) ve(d)
+  ban.nghe('diem:', (_khoa, d) => d && ve(d))   // chấm mới (của mình hoặc bên kia) vẽ lại ngay
+})()
+</script>
+</body>
+</html>

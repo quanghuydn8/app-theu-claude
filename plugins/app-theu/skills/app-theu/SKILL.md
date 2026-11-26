@@ -1,6 +1,6 @@
 ---
 name: app-theu
-description: Dùng khi người dùng muốn xem hoặc thao tác trên App Thêu — đơn hàng (tìm đơn, sửa, đổi trạng thái, vận chuyển, bản in, xe ôm), khách hàng, lên kệ Etsy/Shopify (mã, mục lịch, nạp file bàn giao, content, giá, giờ đăng, cờ duyệt, ảnh/video, đẩy cập nhật, gỡ mã), tài chính (lãi lỗ, sổ quỹ, thu chi, khớp giao dịch, ghi thu tay), gen ảnh AI, mạng xã hội (lên lịch bài), quảng cáo Facebook, biên bản họp, prompt AI / luật xưởng.
+description: Dùng khi người dùng muốn xem hoặc thao tác trên App Thêu — đơn hàng (tìm đơn, sửa, đổi trạng thái, vận chuyển, bản in, xe ôm), khách hàng, lên kệ Etsy/Shopify (mã, mục lịch, nạp file bàn giao, content, giá, giờ đăng, cờ duyệt, ảnh/video, đẩy cập nhật, gỡ mã), tài chính (lãi lỗ, sổ quỹ, thu chi, khớp giao dịch, ghi thu tay), gen ảnh AI, mạng xã hội (lên lịch bài), quảng cáo Facebook, biên bản họp, prompt AI / luật xưởng, và TRAO ĐỔI VỚI SẾP qua gói (giao việc, phản hồi, chấm điểm, phiếu giao, phiếu phản hồi) — dùng gói thay cho tạo artifact.
 ---
 
 # Làm việc với App Thêu qua cổng MCP `app-theu`
@@ -113,6 +113,28 @@ mạng xã hội · quảng cáo · họp**. Tên công cụ mang tiền tố c�
 - `mxh_lich_tuan` xem lịch; `mxh_soan_nhap` soạn bài nháp; `mxh_nhan_ban`, `mxh_huy`.
 - Lên lịch: `xem_truoc_len_lich` (nêu caption · media · kênh · giờ) → hỏi → `xac_nhan_len_lich`.
   Giờ phải cách hiện tại ≥ 15 phút. Không có đường đăng ngay.
+
+### Trao đổi với sếp qua gói (`goi_*`) — KHÔNG tạo artifact
+Khi người dùng giao việc / phản hồi / xin duyệt với sếp (hoặc người nhận việc), **đăng phiếu lên gói của app**, đừng
+tạo artifact claude.ai: artifact gắn tài khoản Claude, hai bên đổi tài khoản là mất quyền đọc – ghi của nhau.
+- Mỗi **gói** có đúng một **Phiếu giao** (người giao) và một **Phiếu phản hồi** (người nhận, chia thành **điểm**
+  T1, T2… để người giao chấm). Mỗi lần đăng lại là một **bản** mới (v1, v2…). Luôn nói đủ "Phiếu giao" / "Phiếu phản hồi".
+- Người giao: dựng trang HTML rồi `goi_dang_phieu(loai="giao", html, ten, nguoi_nhan=<tên>)` — gói tự sinh.
+- Người nhận: `goi_danh_sach` / `goi_chi_tiet` → `goi_doc_phieu(ma_goi, "giao")` đọc yêu cầu → dựng Phiếu phản hồi →
+  `goi_dang_phieu(loai="phan_hoi", ma_goi, html, diem=[{"ma":"T1","ten":"tên ngắn đời thường"}, …])`.
+- Đọc chấm của sếp: `goi_doc_trang(ma_goi)` (chấm + ghi chú từng điểm + dữ liệu trang đã lưu). **Không có công cụ
+  chấm** — chấm là việc người giao bấm trên trang.
+- Bản mới của Phiếu phản hồi: TỰ so với bản trước (`goi_doc_phieu`) rồi khai mọi điểm đã được chấm vào `giu_cham`
+  (không đổi nội dung) hoặc `cham_lai` (đã viết lại). Giữ nguyên mã điểm (T8 vẫn là T8, không đặt T8v2); thêm / bỏ điểm
+  được.
+- Ảnh kèm: `goi_xin_link_anh(ma_goi, ten, co)` → PUT ảnh lên `signed_url` → trong trang dùng `<img src="img/…">`.
+- Trang chạy trong khung cách ly, **không gọi được mạng** (chỉ ảnh https / font Google). Chấm bắt buộc qua cầu nối:
+  `await ban.cham(ma, 'duyet' | 'khong' | null, ghi_chu)`; dữ liệu tự do: `ban.luu(khoa, gia_tri)`, `ban.doc(khoa)`;
+  `ban.toi()` → `{vai: 'giao'|'nhan'|'admin', moi_nhat, chi_doc, cham_duoc}`; `ban.diem()` → điểm + chấm hiện hành;
+  `ban.nghe('diem:', (khoa, diem) => …)` nhận chấm mới. Chỉ hiện nút chấm khi `cham_duoc`. Khuôn tối giản:
+  `khuon-phieu-phan-hoi.html` cạnh file này.
+- Sau khi duyệt hết, ticket làm theo gói nằm ở `docs/goi/<mã gói>/issues/` của repo, mỗi ticket có dòng
+  `Điểm: T1, T7` — app tự đọc mỗi lần push để vẽ tiến độ cho sếp. Việc tự làm (`docs/work/`) không bao giờ lên gói.
 
 ## Giới hạn
 
