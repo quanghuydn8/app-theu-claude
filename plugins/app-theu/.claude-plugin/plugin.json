@@ -1,6 +1,6 @@
 {
   "name": "app-theu",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Cho Claude Code đọc và thao tác trên App Thêu bằng khoá Claude cá nhân của bạn, kèm bộ đếm mức dùng Claude (chỉ gửi con số, không nội dung).",
   "author": {
     "name": "Thomas Huy"

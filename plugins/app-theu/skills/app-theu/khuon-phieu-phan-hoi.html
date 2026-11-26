@@ -40,6 +40,7 @@
       let hen
       o.querySelectorAll('button').forEach(b => b.onclick = () => {
         const bam = b.dataset.chon === hien[d.ma].cham ? null : b.dataset.chon   // bấm lại = bỏ chấm
+        hien[d.ma] = { ...hien[d.ma], cham: bam }   // nhớ NGAY — ô ghi chú tự lưu ngay sau đó không gửi chấm cũ
         // Khung không cho alert/confirm (sandbox) — báo lỗi ngay trong trang.
         ban.cham(d.ma, bam, o.querySelector('textarea').value || null)
           .catch(e => { o.querySelector('.cu').textContent = '⚠️ ' + e.message })
